@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Wild West 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#87b5d8;color:white;font-family:system-ui;touch-action:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;text-shadow:0 2px 4px #000;font-weight:800;pointer-events:none}
+#stick{position:absolute;left:18px;bottom:24px;width:120px;height:120px;border:2px solid #ffffffbb;border-radius:50%;background:#1115}
+#nub{position:absolute;width:44px;height:44px;left:36px;top:36px;border-radius:50%;background:#eee;border:2px solid #555}
+#actions{position:absolute;right:14px;bottom:25px;display:flex;gap:9px}
+button{width:62px;height:62px;border-radius:50%;border:2px solid #ffffffbb;background:#30251ddd;color:white;font-weight:bold;font-size:11px;touch-action:none}
+#startscreen{position:absolute;inset:0;background:#101820bb;display:grid;place-items:center;text-align:center;padding:25px}
+#card{background:#211b17ed;padding:26px 20px;border:1px solid #d7b27a;border-radius:16px;max-width:340px}
+h1{margin:0;color:#f0c98b;font-size:30px;letter-spacing:2px}
+#start{border-radius:8px;width:auto;height:auto;padding:12px 30px;background:#9a622d;font-size:17px;margin-top:10px}
+#tip{position:absolute;bottom:5px;left:0;right:0;text-align:center;font-size:10px;text-shadow:0 1px 3px #000;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><span>🤠 WILD WEST</span><span>คะแนน <b id="score">0</b></span></div>
+<div id="stick"><div id="nub"></div></div>
+<div id="actions"><button id="jump">กระโดด</button><button id="sprint">วิ่ง</button><button id="shoot">ยิง</button></div>
+<div id="tip">จอยซ้ายเดิน · ลากจอหมุนกล้อง · วิ่ง / กระโดด / ยิง</div>
+<div id="startscreen"><div id="card"><div style="font-size:50px">🤠</div><h1>WILD WEST 3D</h1><p>เมืองคาวบอย · สำรวจได้อิสระ</p><p style="font-size:13px">ใช้จอยเดิน และลากหน้าจอเพื่อหมุนมุมมอง</p><button id="start">เริ่มเล่น</button></div></div>
+<script>
+(()=>{
+const c=document.querySelector('#game'),ctx=c.getContext('2d');
+let W,H,dpr,playing=false,score=0;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+let px=0,pz=0,yaw=0,pitch=0,jump=0,vy=0,walk=0,joyX=0,joyY=0,sprinting=false;
+const buildings=[];
+for(let z=-36;z<=36;z+=12){buildings.push({x:-11,z,w:7,d:8,h:4+Math.random()*2});buildings.push({x:11,z:z+4,w:7,d:8,h:4+Math.random()*2})}
+for(let x=-30;x<=30;x+=10){buildings.push({x,z:-43,w:8,d:7,h:5});buildings.push({x,z:43,w:8,d:7,h:5})}
+function project(x,y,z){
+let dx=x-px,dz=z-pz,cs=Math.cos(yaw),sn=Math.sin(yaw);
+let rx=dx*cs-dz*sn,rz=dx*sn+dz*cs;
+let depth=rz+13;if(depth<.5)return null;
+let scale=Math.min(H, W)*.78/depth;
+return {x:W/2+rx*scale,y:H*.48-(y-pitch*depth)*scale,s:scale,depth};
+}
+function poly(points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fill()}
+function cube(x,y,z,w,h,d,color){
+let pts=[[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2],[x-w/2,y+h,z-d/2],[x+w/2,y+h,z-d/2],[x+w/2,y+h,z+d/2],[x-w/2,y+h,z+d/2]].map(p=>project(...p));
+if(pts.some(p=>!p))return;
+poly([pts[0],pts[1],pts[5],pts[4]],shade(color,.82));
+poly([pts[1],pts[2],pts[6],pts[5]],shade(color,.65));
+poly([pts[4],pts[5],pts[6],pts[7]],shade(color,1.15));
+}
+function shade(hex,k){let n=parseInt(hex.slice(1),16),r=Math.min(255,((n>>16)&255)*k),g=Math.min(255,((n>>8)&255)*k),b=Math.min(255,(n&255)*k);return `rgb(${r},${g},${b})`}
+function draw(){
+ctx.clearRect(0,0,W,H);
+let sky=ctx.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#80b4e3');sky.addColorStop(.55,'#d6c18e');sky.addColorStop(1,'#8b7048');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+let horizon=H*.55;
+ctx.fillStyle='#b59a68';ctx.fillRect(0,horizon,W,H-horizon);
+let sun=project(-24,18,-60);if(sun){ctx.fillStyle='#ffe2a0';ctx.beginPath();ctx.arc(sun.x,sun.y,28,0,7);ctx.fill()}
+for(let i=-5;i<=5;i++){let a=project(i*8,0,-55),b=project(i*8,0,55);if(a&&b){ctx.strokeStyle='#d8c49c';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}}
+let objs=buildings.map(b=>({z:b.z,fn:()=>{cube(b.x,0,b.z,b.w,b.h,b.d,'#9b7550');cube(b.x,b.h,b.z,b.w+.3,.3,b.d+.3,'#47382b');let p=project(b.x,1.2,b.z-b.d/2-.1);if(p){ctx.fillStyle='#34251c';ctx.fillRect(p.x-7*p.s/30,p.y-12*p.s/30,14*p.s/30,24*p.s/30)}}}));
+for(let z=-50;z<60;z+=5)objs.push({z,fn:()=>{cube(-4,0,z,.12,1.8,.12,'#59452f');cube(4,0,z,.12,1.8,.12,'#59452f')}});
+objs.sort((a,b)=>b.z-a.z).forEach(o=>o.fn());
+cube(-5,0,-7,3,1.2,2,'#6c4528');cube(-6.3,0,-7,.5,.6,.5,'#241b15');cube(-3.7,0,-7,.5,.6,.5,'#241b15');
+let pp=project(0,0,0);
+if(pp){ctx.save();ctx.translate(pp.x,pp.y);ctx.scale(pp.s/75,pp.s/75);ctx.fillStyle='#171b1d';ctx.fillRect(-13,-65,26,48);ctx.fillStyle='#6d452a';ctx.fillRect(-10,-112,20,23);ctx.fillStyle='#19120e';ctx.fillRect(-22,-117,44,7);ctx.fillRect(-12,-123,24,7);ctx.fillStyle='#29221c';ctx.fillRect(-11,-18,9,43);ctx.fillRect(3,-18,9,43);ctx.fillStyle='#47301e';ctx.fillRect(-23,-60,8,35);ctx.fillRect(15,-60,8,35);ctx.restore()}
+ctx.fillStyle='#fff';ctx.font='bold 13px system-ui';ctx.fillText('เมืองชายแดน',W/2-38,85);
+}
+let last=0;
+function loop(t){if(!playing)return;let dt=Math.min((t-last)/16,2)||1;last=t;
+let speed=sprinting?.19:.105;px+=Math.sin(yaw)*joyY*speed*dt+Math.cos(yaw)*joyX*speed*dt;pz+=Math.cos(yaw)*joyY*speed*dt-Math.sin(yaw)*joyX*speed*dt;
+if(Math.abs(joyX)+Math.abs(joyY)>.1)walk+=.15*dt;
+vy-=.012*dt;jump+=vy*dt;if(jump<0){jump=0;vy=0}
+draw();requestAnimationFrame(loop)}
+document.querySelector('#start').addEventListener('click',()=>{playing=true;document.querySelector('#startscreen').style.display='none';last=performance.now();requestAnimationFrame(loop)});
+let stick=document.querySelector('#stick'),nub=document.querySelector('#nub'),pid=null;
+stick.addEventListener('pointerdown',e=>{pid=e.pointerId;stick.setPointerCapture(pid);moveJoy(e)});
+stick.addEventListener('pointermove',e=>{if(pid===e.pointerId)moveJoy(e)});
+function moveJoy(e){let r=stick.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y),m=37;if(l>m){x*=m/l;y*=m/l}joyX=x/m;joyY=-y/m;nub.style.transform=`translate(${x}px,${y}px)`}
+function endJoy(e){if(pid!==e.pointerId)return;pid=null;joyX=joyY=0;nub.style.transform=''}
+stick.addEventListener('pointerup',endJoy);stick.addEventListener('pointercancel',endJoy);
+let drag=null;c.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,id:e.pointerId};c.setPointerCapture(e.pointerId)});
+c.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;yaw-=(e.clientX-drag.x)*.008;pitch=Math.max(-.3,Math.min(.4,pitch+(e.clientY-drag.y)*.001));drag.x=e.clientX;drag.y=e.clientY});
+['pointerup','pointercancel'].forEach(ev=>c.addEventListener(ev,()=>drag=null));
+let sb=document.querySelector('#sprint');sb.onpointerdown=e=>{e.preventDefault();sprinting=true};['pointerup','pointercancel','pointerleave'].forEach(ev=>sb.addEventListener(ev,()=>sprinting=false));
+document.querySelector('#jump').onpointerdown=e=>{e.preventDefault();if(jump===0)vy=.24};
+document.querySelector('#shoot').onpointerdown=e=>{e.preventDefault();score+=10;document.querySelector('#score').textContent=score};
+draw();
+})();
+</script>
+</body></html>
