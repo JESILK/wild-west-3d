@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Wild West Frontier 3D</title>
+<meta name="description" content="เกมคาวบอยโลกเปิด 3 มิติ Wild West Frontier เล่นผ่านเว็บ">
+<meta name="theme-color" content="#211a15">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='85'%3E🤠%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9bbbd0;font-family:system-ui,-apple-system,sans-serif;touch-action:none}
+#game{position:fixed;inset:0;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;top:env(safe-area-inset-top,10px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;color:white;text-shadow:0 2px 5px #17100b;font-weight:800;pointer-events:none}
+.pill{background:#17130fc4;border:1px solid #ffffff55;border-radius:12px;padding:7px 11px;font-size:13px}
+#mission{position:absolute;top:62px;left:12px;color:white;background:#17130fa8;padding:7px 10px;border-radius:9px;font-size:11px;text-shadow:0 1px 3px #000;pointer-events:none}
+#joy{position:absolute;left:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 25px);width:116px;height:116px;border:2px solid #ffffffa8;border-radius:50%;background:#15100d55;touch-action:none}
+#nub{position:absolute;left:35px;top:35px;width:44px;height:44px;border-radius:50%;background:#f3eee6;border:2px solid #55483b;box-shadow:0 2px 7px #0008}
+#actions{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);display:grid;grid-template-columns:repeat(2,58px);gap:7px}
+#actions button{width:58px;height:58px;font-size:10px}
+#stats{position:absolute;top:105px;left:12px;font-size:12px}
+#clock{position:absolute;top:105px;right:12px;font-size:12px}
+.overlay{position:absolute;inset:0;background:#090806c9;display:grid;place-items:center;padding:18px;z-index:4;color:white}
+.sheet{position:relative;width:min(440px,100%);max-height:80vh;overflow:auto;background:#211a15;border:1px solid #d3aa70;border-radius:16px;padding:22px;box-shadow:0 12px 40px #0009}
+.sheet h2{color:#f1c98d;margin:0 38px 12px 0}
+.sheet p,.sheet li{font-size:13px;line-height:1.6}
+.sheet button{width:auto;height:auto;border-radius:8px;padding:9px 13px;margin:4px;background:#8a592c}
+.sheet .close{position:absolute;right:12px;top:10px;background:#554238}
+.sheet .item{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #ffffff22;padding:9px 0;gap:10px}
+#notice{z-index:6}
+button{color:white;background:#211a15dc;border:1.5px solid #ffffffa8;border-radius:50%;width:64px;height:64px;font-size:11px;font-weight:800;touch-action:none;box-shadow:0 2px 8px #0005}
+button:active{background:#94612f}
+#interact{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 158px);width:auto;height:43px;border-radius:22px;padding:0 18px;display:none;background:#8a592c}
+#notice{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#1b1713d9;color:white;border-radius:12px;padding:12px 18px;font-size:14px;text-align:center;display:none;max-width:85%;pointer-events:none}
+#startscreen{position:absolute;inset:0;display:grid;place-items:center;padding:22px;background:linear-gradient(#10182077,#10100dcc);color:white;text-align:center}
+#panel{max-width:370px;background:#211a15eF;border:1px solid #d3aa70;border-radius:18px;padding:24px 20px;box-shadow:0 14px 45px #0008}
+h1{font-size:28px;letter-spacing:1.5px;color:#f1c98d;margin:0 0 5px}
+#start{width:auto;height:auto;border-radius:9px;padding:13px 32px;background:#9a642f;font-size:16px;margin-top:12px}
+.small{font-size:12px;line-height:1.6;color:#ddd}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:#18212a;color:white;z-index:5}
+</style>
+</head>
+<body>
+<div id="game">
+<div id="loading">กำลังสร้างเมือง 3D…</div>
+<div id="hud"><div class="pill">🤠 FRONTIER <span id="mode">เดินเท้า</span></div><div class="pill">เงิน $<span id="cash">50</span> · ⭐ <span id="score">0</span></div></div>
+<div id="mission">ภารกิจ: สำรวจเมืองชายแดน</div>
+<div id="stats" class="pill">❤️ <span id="health">100</span> · ⚡ <span id="stamina">100</span> · 🔫 <span id="ammo">12</span></div>
+<div id="clock" class="pill">☀️ 08:00</div>
+<div id="menu" class="overlay" style="display:none"><div class="sheet"><button class="close" id="closeMenu">✕</button><h2 id="menuTitle">สมุดคาวบอย</h2><div id="menuBody"></div></div></div>
+<div id="joy"><div id="nub"></div></div>
+<button id="interact">ขึ้นรถม้า</button>
+<div id="actions">
+<button id="jump">กระโดด</button><button id="run">วิ่ง</button>
+<button id="use">โต้ตอบ</button><button id="ride">ขี่ม้า</button>
+<button id="shoot">ยิง</button><button id="journal">ภารกิจ</button>
+<button id="bag">กระเป๋า</button><button id="shop">ร้านค้า</button>
+<button id="save">บันทึก</button><button id="map">แผนที่</button>
+</div>
+<div id="notice"></div>
+<div id="startscreen"><div id="panel"><div style="font-size:48px">🤠</div><h1>WILD WEST<br>FRONTIER 3D</h1><p>OPEN WORLD · THIRD PERSON</p><p class="small">โลกคาวบอย 3D: เมืองมีชีวิต ม้า รถม้า ร้านค้า ภารกิจ กระสุน และระบบกลางวันกลางคืน สัตว์ป่า ล่าสัตว์ บันทึก/โหลดเกม<br>จอยซ้ายเดิน · ลากพื้นที่ว่างเพื่อหมุนกล้อง · ปุ่มด้านขวาใช้ยิง/คุย/ขี่ม้า/เปิดเมนู</p><button id="start">เริ่มออกเดินทาง</button></div></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const loading=document.querySelector('#loading');
+if(!window.THREE){loading.textContent='โหลดเอนจิน 3D ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตแล้วรีเฟรช';return}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc1db);scene.fog=new THREE.Fog(0xb9b19b,48,190);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,260);
+let renderer;
+try {
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+} catch(error) {
+ loading.textContent='อุปกรณ์หรือเบราว์เซอร์นี้ไม่รองรับ WebGL กรุณาเปิดด้วย Safari/Chrome รุ่นล่าสุด';
+ return;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+document.querySelector('#game').prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd8eaff,0x725234,2.0));
+const sun=new THREE.DirectionalLight(0xffe0ae,3.0);sun.position.set(-45,65,35);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
+const mat=(color,rough=.9)=>new THREE.MeshStandardMaterial({color,roughness:rough});
+const M={sand:mat(0xb69b70),road:mat(0x9a805c),wood:mat(0x765033),darkwood:mat(0x39291e),plank:mat(0x9a7048),roof:mat(0x40352d),brick:mat(0x9a6545),glass:mat(0x293b43,.4),metal:mat(0x353638,.6),skin:mat(0xc58b5d),shirt:mat(0x574333),pants:mat(0x292a2a),hat:mat(0x211b16),gold:mat(0xb98a3e,.55),green:mat(0x526247),white:mat(0xd8cbb1)};
+function box(parent,x,y,z,sx,sy,sz,material){let o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function cyl(parent,x,y,z,r1,r2,h,material,seg=10){let o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),M.sand);ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+// long dusty main street, side lanes and boardwalks
+box(scene,0,-.045,0,13,.05,180,M.road);
+for(let side of [-1,1]){box(scene,side*9,.03,0,3,.16,170,M.plank);for(let z=-80;z<85;z+=8)box(scene,side*9,.12,z,3,.035,.08,M.darkwood)}
+// town buildings around several blocks
+function makeBuilding(x,z,w,d,h,variant=0){
+ let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ let wall=variant%3===0?M.wood:variant%3===1?M.brick:M.plank;
+ box(g,0,h/2,0,w,h,d,wall);
+ // false front / roofline
+ box(g,0,h+.35,-d*.34,w+.45,.7,.22,M.darkwood);
+ box(g,0,h+.7,-d*.34,w*.76,.25,.18,M.plank);
+ let roof=box(g,0,h+.08,0,w+.45,.22,d+.45,M.roof);
+ // porch deck and awning
+ box(g,0,.22,-d/2-.85,w+.6,.24,1.7,M.plank);
+ box(g,0,h*.58,-d/2-1.45,w+.8,.14,1.45,variant%2?M.green:M.roof);
+ for(let xx of [-w*.44,w*.44]){box(g,xx,h*.29,-d/2-1.4,.14,h*.58,.14,M.darkwood)}
+ // windows and door facing street (negative z)
+ for(let xx of [-w*.27,w*.27]){
+ box(g,xx,h*.58,-d/2-.035,.9,1.15,.09,M.darkwood);
+ box(g,xx,h*.58,-d/2-.09,.72,.94,.04,M.glass);
+ box(g,xx,h*.58,-d/2-.12,.06,1.02,.06,M.plank);
+ box(g,xx,h*.58,-d/2-.12,.82,.06,.06,M.plank);
+ }
+ box(g,0,1.05,-d/2-.07,.95,2.05,.16,M.darkwood);
+ box(g,0,1.02,-d/2-.17,.72,1.8,.05,M.wood);
+ cyl(g,.28,1,-d/2-.23,.055,.055,.08,M.gold);
+ // sign
+ box(g,0,h*.82,-d/2-.22,2.1,.52,.12,M.darkwood);
+ box(g,0,h*.82,-d/2-.30,1.88,.34,.05,M.gold);
+ // barrels
+ for(let xx of [-w*.58,w*.58]){cyl(g,xx,.55,-d/2-1.0,.38,.38,1.05,M.wood,12);cyl(g,xx,.25,-d/2-1,.4,.4,.08,M.metal,12);cyl(g,xx,.82,-d/2-1,.4,.4,.07,M.metal,12)}
+ return g;
+}
+let shopPositions=[];
+for(let block=-3;block<=3;block++){
+ if(block===0)continue;
+ let z=block*15;
+ makeBuilding(-14,z,9,9,5.5,Math.abs(block));makeBuilding(14,z-3,10,9,6,Math.abs(block)+1);
+}
+makeBuilding(-14,-55,12,11,6,2);makeBuilding(14,-53,12,11,6,1);makeBuilding(-14,55,10,10,5.5,0);makeBuilding(14,55,10,10,6,2);
+// far town skyline and desert mesas
+for(let i=0;i<18;i++){let x=(Math.random()-.5)*160,z=(Math.random()-.5)*170;if(Math.abs(x)<22&&Math.abs(z)<65)continue;let rock=cyl(scene,x,1,z,2+Math.random()*5,4+Math.random()*6,3+Math.random()*8,mat(0x92724e),7);rock.rotation.z=Math.random()*.4}
+for(let i=0;i<35;i++){let x=(Math.random()-.5)*130,z=(Math.random()-.5)*140;if(Math.abs(x)<22&&Math.abs(z)<70)continue;let cactus=new THREE.Group();cactus.position.set(x,0,z);scene.add(cactus);cyl(cactus,0,1,0,.22,.3,2, M.green,8);cyl(cactus,.38,1.3,0,.14,.14,.9,M.green,8);cyl(cactus,.28,1.7,0,.14,.14,.7,M.green,8).rotation.z=-.6;cyl(cactus,-.35,.9,0,.14,.14,.8,M.green,8).rotation.z=.6}
+// hitching posts, fences, lamps
+for(let z=-65;z<70;z+=9){for(let s of [-1,1]){box(scene,s*7,.6,z,.16,1.2,.16,M.darkwood);box(scene,s*7,.9,z,.16,.12,2.8,M.darkwood)}}
+for(let z=-45;z<55;z+=18)for(let s of [-1,1]){cyl(scene,s*11,3,z,.09,.09,5,M.darkwood,8);box(scene,s*11,5.2,z,.8,.5,.8,M.darkwood);box(scene,s*11,4.9,z,.55,.1,.55,M.gold)}
+// character builder with articulated limbs
+function makePerson(shirt,pants,hatColor,skin=0xc58b5d){
+ const root=new THREE.Group(),body=new THREE.Group();root.add(body);
+ let sm=mat(skin),sh=mat(shirt),pm=mat(pants),hm=mat(hatColor),boot=mat(0x211a15);
+ let torso=cyl(body,0,1.38,0,.34,.27,.8,sh,9);torso.rotation.z=0;
+ let neck=cyl(body,0,1.88,0,.12,.12,.18,sm,8);
+ let head=new THREE.Mesh(new THREE.SphereGeometry(.23,12,10),sm);head.position.set(0,2.12,0);head.castShadow=true;body.add(head);
+ let brim=cyl(body,0,2.37,0,.39,.39,.07,hm,12);let crown=cyl(body,0,2.53,0,.22,.25,.27,hm,10);
+ let arms=[],legs=[];
+ for(let s of [-1,1]){
+ let arm=new THREE.Group();arm.position.set(s*.36,1.65,0);body.add(arm);cyl(arm,0,-.28,0,.105,.13,.58,sh,8).position.y=-.28;let hand=cyl(arm,0,-.61,0,.09,.09,.15,sm,8);arms.push(arm);
+ let leg=new THREE.Group();leg.position.set(s*.16,.95,0);body.add(leg);cyl(leg,0,-.34,0,.13,.16,.7,pm,8);box(leg,0,-.72,.07,.25,.16,.4,boot);legs.push(leg);
+ }
+ // bandolier and belt
+ let belt=cyl(body,0,1.08,0,.31,.31,.09,M.darkwood,10);
+ let strap=box(body,.02,1.52,.01,.11,.8,.38,M.gold);strap.rotation.z=-.38;
+ return {root,body,arms,legs,head};
+}
+const player=makePerson(0x51402f,0x292a2d,0x211a15);scene.add(player.root);player.root.position.set(0,0,4);
+// NPCs with wander paths, shopkeepers
+const npcs=[];
+function addNPC(x,z,keeper=false){
+ let colors=[[0x8b4930,0x39322b,0x30251c],[0x56664b,0x302c29,0x241d16],[0x9a805b,0x49413a,0x30251c],[0x354c60,0x38302b,0x211a15]];
+ let c=colors[Math.floor(Math.random()*colors.length)],p=makePerson(...c);scene.add(p.root);p.root.position.set(x,0,z);
+ npcs.push({p,x,z,tx:x+(Math.random()-.5)*9,tz:z+(Math.random()-.5)*12,keeper,phase:Math.random()*6});
+ return p;
+}
+for(let i=0;i<19;i++){let x=(Math.random()-.5)*17,z=(Math.random()-.5)*100;if(Math.abs(x)<5)x+=Math.sign(x||1)*6;addNPC(x,z)}
+let shopkeeper=addNPC(-14, -54,true);shopkeeper.root.position.set(-14,0,-48);
+// Wildlife beyond the town: deer and coyotes with simple roaming behavior.
+const wildlife=[];
+function addWildlife(kind,x,z){
+ const g=new THREE.Group(),fur=mat(kind==='กวาง'?0x96704a:0x80634b),dark=mat(0x33271e);
+ let torso=box(g,0,.95,0,kind==='กวาง'?1.15:.9,.58,.48,fur);
+ let head=box(g,0,1.35,-.48,.38,.42,.38,fur);
+ if(kind==='กวาง'){for(let s of [-1,1]){let ant=cyl(g,s*.13,1.75,-.48,.035,.045,.55,dark,6);ant.rotation.z=s*.35}}
+ let legs=[];
+ for(let x0 of [-.32,.32])for(let z0 of [-.22,.22]){let leg=cyl(g,x0,.42,z0,.07,.09,.55,fur,7);legs.push(leg)}
+ g.position.set(x,0,z);scene.add(g);
+ wildlife.push({kind,g,x,z,alive:true,phase:Math.random()*8,tx:x+(Math.random()-.5)*14,tz:z+(Math.random()-.5)*14});
+}
+for(let i=0;i<9;i++){let x=(Math.random()-.5)*100,z=(Math.random()-.5)*150;if(Math.abs(x)<28&&Math.abs(z)<70)x+=40;addWildlife(i%3===0?'หมาป่า':'กวาง',x,z)}
+function updateWildlife(dt,t){
+ for(const a of wildlife){if(!a.alive)continue;
+  if(Math.hypot(a.tx-a.x,a.tz-a.z)<1){a.tx=a.x+(Math.random()-.5)*18;a.tz=a.z+(Math.random()-.5)*18}
+  let dx=a.tx-a.x,dz=a.tz-a.z,l=Math.hypot(dx,dz)||1;
+  a.x+=dx/l*dt*(a.kind==='หมาป่า'?1.1:.65);a.z+=dz/l*dt*(a.kind==='หมาป่า'?1.1:.65);
+  a.g.position.set(a.x,0,a.z);a.g.rotation.y=Math.atan2(dx,dz);
+ }
+}
+
+// simple detailed horse and wagon
+function makeHorse(){
+ let g=new THREE.Group(),coat=mat(0x74452b),mane=mat(0x241811),hoof=mat(0x211a16);
+ let torso=new THREE.Mesh(new THREE.BoxGeometry(1.45,.85,.62),coat);torso.position.y=1.2;torso.castShadow=true;g.add(torso);
+ let neck=new THREE.Mesh(new THREE.BoxGeometry(.42,1.05,.42),coat);neck.position.set(0,1.85,-.48);neck.rotation.x=-.28;neck.castShadow=true;g.add(neck);
+ let head=new THREE.Mesh(new THREE.BoxGeometry(.38,.55,.4),coat);head.position.set(0,2.25,-.78);g.add(head);
+ let ears=box(g,-.13,2.63,-.76,.1,.34,.12,mane),ear2=box(g,.13,2.63,-.76,.1,.34,.12,mane);
+ cyl(g,0,2.05,-.71,.22,.22,.09,mane,8);
+ let legs=[];
+ for(let x of [-.48,.48])for(let z of [-.43,.43]){let leg=new THREE.Group();leg.position.set(x,.88,z);g.add(leg);cyl(leg,0,-.39,0,.095,.12,.78,coat,8);box(leg,0,-.79,-.04,.2,.16,.27,hoof);legs.push(leg)}
+ let tail=cyl(g,0,.95,.78,.07,.11,.8,mane,7);tail.rotation.x=1.0;
+ return {g,legs};
+}
+const horse=makeHorse();horse.g.position.set(5,0,-6);scene.add(horse.g);
+const wagon=new THREE.Group();scene.add(wagon);wagon.position.set(8,0,-7);
+box(wagon,0,1,0,3.4,.28,2.1,M.wood);for(let x of [-1.35,1.35])for(let z of [-.9,.9]){let wheel=new THREE.Mesh(new THREE.TorusGeometry(.55,.09,8,16),M.darkwood);wheel.position.set(x,.65,z);wheel.rotation.y=Math.PI/2;wagon.add(wheel);for(let a=0;a<8;a++){let spoke=box(wagon,x,.65,z,.06,.95,.06,M.plank);spoke.rotation.z=a*Math.PI/4}}
+for(let x of [-1.5,1.5])box(wagon,x,1.75,0,.15,1.4,.15,M.darkwood);
+box(wagon,0,1.8,0,3,.12,1.8,M.plank);
+let wagonNear=false,horseNear=false,driving=false,riding=false;
+// store counter and market stall
+let stall=new THREE.Group();scene.add(stall);stall.position.set(-14,0,-48);
+box(stall,0,1.05,-2,3.4,.18,1.1,M.darkwood);for(let x of [-1.5,1.5])cyl(stall,x,1.1,-2,.12,.12,2.2,M.darkwood,8);
+box(stall,0,2.25,-2,3.9,.18,1.6,M.green);
+for(let i=0;i<5;i++){let fruit=new THREE.Mesh(new THREE.SphereGeometry(.16,8,7),mat([0xc84b2d,0xdaa33e,0x668a45][i%3]));fruit.position.set(-1.2+i*.6,1.3,-2);stall.add(fruit)}
+// dust particles
+const dustGeo=new THREE.BufferGeometry(),dustCount=120,dustPos=new Float32Array(dustCount*3);
+for(let i=0;i<dustCount;i++){dustPos[i*3]=(Math.random()-.5)*45;dustPos[i*3+1]=Math.random()*2;dustPos[i*3+2]=(Math.random()-.5)*90}
+dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xd9c49c,size:.07,transparent:true,opacity:.3}));scene.add(dust);
+// controls
+let joyX=0,joyY=0,yaw=0,pitch=.28,drag=null,sprint=false,jumpV=0,jumpY=0,score=0,cash=50;
+let health=100,stamina=100,ammo=12,dayTime=8,gamePaused=false,questStage=0,bounty=0,herbs=0,meat=0;
+const questNames=['สำรวจเมืองชายแดน','พูดคุยกับพ่อค้า','ฝึกยิงเป้าหมาย','ขี่ม้าสำรวจทะเลทราย','กลับไปรายงานตัว'];
+function updateHUD(){
+ $('cash').textContent=cash; $('score').textContent=score;
+ $('health').textContent=Math.round(health); $('stamina').textContent=Math.round(stamina);
+ $('ammo').textContent=ammo; $('mission').textContent='ภารกิจ: '+(questNames[questStage]||'อิสระในโลกตะวันตก');
+}
+function openMenu(title,body){
+ gamePaused=true; $('menuTitle').textContent=title; $('menuBody').innerHTML=body;
+ $('menu').style.display='grid';
+}
+function closeMenu(){gamePaused=false;$('menu').style.display='none';}
+function saveGame(){
+ const data={x:player.root.position.x,z:player.root.position.z,cash,score,health,stamina,ammo,dayTime,questStage,bounty,herbs,meat};
+ try{localStorage.setItem('wildWestFrontierSave',JSON.stringify(data));say('บันทึกการผจญภัยแล้ว');}
+ catch(e){say('บันทึกไม่ได้ในโหมดส่วนตัวของเบราว์เซอร์นี้');}
+ updateHUD();
+}
+function loadGame(){
+ try{const d=JSON.parse(localStorage.getItem('wildWestFrontierSave')||'null');if(!d){say('ยังไม่มีข้อมูลบันทึก');return}
+  player.root.position.set(d.x||0,0,d.z||4);
+  // Restore game state through the local variables.
+  cash=d.cash;score=d.score;health=d.health;stamina=d.stamina;ammo=d.ammo;dayTime=d.dayTime;questStage=d.questStage;bounty=d.bounty;herbs=d.herbs;meat=d.meat;
+  updateHUD();say('โหลดข้อมูลบันทึกแล้ว');
+ }catch(e){say('อ่านข้อมูลบันทึกไม่สำเร็จ')}
+}
+$('save').addEventListener('click',saveGame);
+$('map').addEventListener('click',()=>openMenu('แผนที่ชายแดน',
+ `<p>🏜️ เมืองชายแดนอยู่ใจกลางแผนที่</p><p>ร้านค้าทั่วไป: ทางตะวันตกของถนนใหญ่</p><p>🐎 ม้าและรถม้า: ใกล้จุดเริ่มต้น</p><p>🦌 สัตว์ป่า: ออกไปนอกเมืองบริเวณทะเลทรายและเนินหิน</p><p>ตำแหน่งปัจจุบัน: X ${Math.round(player.root.position.x)} · Z ${Math.round(player.root.position.z)}</p><button id="loadSaved">โหลดเกมที่บันทึก</button>`));
+$('menuBody').addEventListener('click',e=>{if(e.target.id==='loadSaved')loadGame()});
+
+$('closeMenu').addEventListener('click',closeMenu);
+$('journal').addEventListener('click',()=>openMenu('สมุดภารกิจ',
+ `<p><b>${questNames[questStage]||'ภารกิจสำเร็จ'}</b></p><p>ความคืบหน้า: ${questStage>=5?'สำเร็จ':questStage+'/5'}</p><p>ทำตามเป้าหมายในเมืองเพื่อปลดล็อกงานใหม่ รับเงินและชื่อเสียง</p><p>ค่าหัวปัจจุบัน: $${bounty}</p><p>เคล็ดลับ: เข้าใกล้คนหรือร้านแล้วกดโต้ตอบ</p>`));
+$('bag').addEventListener('click',()=>openMenu('กระเป๋าสัมภาระ',
+ `<p>กระสุน: ${ammo} นัด</p><p>สมุนไพร: ${herbs} ชิ้น</p><p>เนื้อสัตว์: ${meat} ชิ้น</p><p>เงินสด: $${cash}</p><button id="useHerb">ใช้สมุนไพรฟื้นพลัง (+30)</button>`));
+$('shop').addEventListener('click',()=>openMenu('ร้านค้าทั่วไป',
+ `<div class="item"><span>กระสุน 6 นัด — $8</span><button id="buyAmmo">ซื้อ</button></div><div class="item"><span>สมุนไพรฟื้นพลัง — $12</span><button id="buyHerb">ซื้อ</button></div><div class="item"><span>อาหารม้า — $10</span><button id="buyFeed">ซื้อ</button></div><p>ร้านค้ารับซื้อเนื้อสัตว์ ชิ้นละ $6</p><button id="sellMeat">ขายเนื้อทั้งหมด</button>`));
+$('menuBody').addEventListener('click',e=>{
+ if(e.target.id==='buyAmmo'&&cash>=8){cash-=8;ammo+=6;say('ซื้อกระสุน 6 นัดแล้ว')}
+ else if(e.target.id==='buyHerb'&&cash>=12){cash-=12;herbs++;say('ซื้อสมุนไพรแล้ว')}
+ else if(e.target.id==='buyFeed'&&cash>=10){cash-=10;stamina=100;say('ม้าได้รับอาหาร พละกำลังเต็ม')}
+ else if(e.target.id==='sellMeat'&&meat>0){cash+=meat*6;say('ขายเนื้อสัตว์แล้ว ได้รับ $'+(meat*6));meat=0}
+ else if(e.target.id==='useHerb'&&herbs>0&&health<100){herbs--;health=Math.min(100,health+30);say('ใช้สมุนไพร ฟื้นพลังชีวิต')}
+ updateHUD();
+});
+$('shoot').addEventListener('click',()=>{
+ if(ammo<=0){say('กระสุนหมด! แวะร้านค้าเพื่อซื้อเพิ่ม');return}
+ ammo--;score+=1;
+ let target=null,nd=999;
+ for(const a of wildlife){if(!a.alive)continue;let d=player.root.position.distanceTo(a.g.position);if(d<nd){nd=d;target=a}}
+ if(target&&nd<18){
+  target.alive=false;target.g.visible=false;
+  if(target.kind==='กวาง'){meat+=2;say('ล่ากวางสำเร็จ ได้เนื้อ 2 ชิ้น')}
+  else {meat+=1;say('ล่าหมาป่าสำเร็จ ได้เนื้อ 1 ชิ้น')}
+ }else{
+  let nearest=null;
+  for(const n of npcs){let d=player.root.position.distanceTo(n.p.root.position);if(d<nd){nd=d;nearest=n}}
+  if(nearest&&nd<10){bounty+=10;say('ชาวเมืองแตกตื่น! ค่าหัวเพิ่ม $10')}
+  else say('ปัง! ยิงปืนขึ้นฟ้า — กระสุนเหลือ '+ammo);
+ }
+ if(questStage===2){questStage=3;say('ฝึกยิงสำเร็จ! ภารกิจต่อไป: ขี่ม้าสำรวจทะเลทราย')}
+ updateHUD();
+});
+
+const joy=document.querySelector('#joy'),nub=document.querySelector('#nub');
+joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);joy._id=e.pointerId;moveJoy(e)});
+joy.addEventListener('pointermove',e=>{if(e.pointerId===joy._id)moveJoy(e)});
+function moveJoy(e){let r=joy.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,l=Math.hypot(x,y),m=36;if(l>m){x*=m/l;y*=m/l}joyX=x/m;joyY=-y/m;nub.style.transform=`translate(${x}px,${y}px)`}
+function endJoy(e){if(e.pointerId!==joy._id)return;joy._id=null;joyX=joyY=0;nub.style.transform=''}
+joy.addEventListener('pointerup',endJoy);joy.addEventListener('pointercancel',endJoy);
+renderer.domElement.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId)});
+renderer.domElement.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;yaw-=(e.clientX-drag.x)*.006;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-drag.y)*.002,-.1,.85);drag.x=e.clientX;drag.y=e.clientY});
+['pointerup','pointercancel'].forEach(ev=>renderer.domElement.addEventListener(ev,()=>drag=null));
+const $=id=>document.getElementById(id);
+$('run').addEventListener('pointerdown',e=>{e.preventDefault();sprint=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>$('run').addEventListener(ev,()=>sprint=false));
+$('jump').addEventListener('pointerdown',e=>{e.preventDefault();if(jumpY===0)jumpV=.16});
+function say(t){$('notice').textContent=t;$('notice').style.display='block';clearTimeout(say.timer);say.timer=setTimeout(()=>$('notice').style.display='none',2100)}
+$('use').addEventListener('click',()=>{
+ let d=Math.hypot(player.root.position.x+14,player.root.position.z+48);
+ if(d<8){if(questStage===0)questStage=1;else if(questStage===1){questStage=2;cash+=10;say('พ่อค้า: ช่วยฝึกยิงที่สนามแล้วกลับมาหาข้า รับ $10')}else{cash+=3;say('พ่อค้า: ยินดีต้อนรับ! รับเงินทอน $3')}}
+ else {let close=npcs.find(n=>player.root.position.distanceTo(n.p.root.position)<3.5);if(close){say('ชาวเมือง: ระวังตัวด้วย ค่าหัวทำให้เมืองไม่ปลอดภัย');score+=1}else say('เข้าใกล้พ่อค้าหรือชาวเมืองเพื่อพูดคุย')}
+ updateHUD();
+});
+$('ride').addEventListener('click',()=>{let d=player.root.position.distanceTo(horse.g.position);if(!riding&&d<4){riding=true;player.root.visible=false;if(questStage===3){questStage=4;say('ขี่ม้าสำเร็จ! กลับไปหาพ่อค้าเพื่อรับรางวัล')}else say('ขึ้นขี่ม้าแล้ว! ใช้จอยเพื่อบังคับ');updateHUD()}else if(riding){riding=false;player.root.visible=true;player.root.position.x=horse.g.position.x+1.7;player.root.position.z=horse.g.position.z;say('ลงจากม้า');updateHUD()}else say('เดินเข้าใกล้ม้าก่อน')});
+$('interact').addEventListener('click',()=>{if(driving){driving=false;player.root.visible=true;player.root.position.set(wagon.position.x+2,0,wagon.position.z);$('interact').textContent='ขับรถม้า';$('mode').textContent='เดินเท้า'}else{driving=true;player.root.visible=false;$('interact').textContent='ลงจากรถม้า';$('mode').textContent='ขับรถม้า'}});
+function updateNPC(dt,t){
+ for(let n of npcs){if(!n.keeper&&Math.hypot(n.tx-n.x,n.tz-n.z)<.8){n.tx=(Math.random()-.5)*19;n.tz=(Math.random()-.5)*105}
+ if(!n.keeper){let dx=n.tx-n.x,dz=n.tz-n.z,l=Math.hypot(dx,dz)||1;n.x+=dx/l*dt*.7;n.z+=dz/l*dt*.7;n.p.root.position.set(n.x,0,n.z);n.p.root.rotation.y=Math.atan2(dx,dz);let swing=Math.sin(t*4+n.phase)*.28;n.p.legs[0].rotation.x=swing;n.p.legs[1].rotation.x=-swing;n.p.arms[0].rotation.x=-swing*.5;n.p.arms[1].rotation.x=swing*.5}
+ }
+}
+let last=0,started=false;
+function animate(t){if(!started)return;requestAnimationFrame(animate);let dt=Math.min((t-last)/1000,.04)||.016;last=t;
+ if(gamePaused){updateHUD();renderer.render(scene,camera);return;}
+ dayTime=(dayTime+dt*.035)%24;
+ const sunPhase=(dayTime/24)*Math.PI*2-Math.PI/2;
+ sun.position.set(Math.cos(sunPhase)*65,Math.max(8,Math.sin(sunPhase)*75),35);
+ sun.intensity=Math.max(.18,Math.sin(sunPhase)*2.8+.35);
+ scene.background.setHSL(.56, .34, .12+Math.max(0,Math.sin(sunPhase))*.48);
+ scene.fog.color.copy(scene.background);
+ $('clock').textContent=(dayTime>=6&&dayTime<18?'☀️ ':'🌙 ')+String(Math.floor(dayTime)).padStart(2,'0')+':'+String(Math.floor((dayTime%1)*60)).padStart(2,'0');
+
+ let moving=Math.abs(joyX)+Math.abs(joyY)>.12;
+ if(sprint&&moving&&stamina>0)stamina=Math.max(0,stamina-dt*20);else stamina=Math.min(100,stamina+dt*11);
+ let spd=(sprint&&stamina>0?6.8:3.5);
+ let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ let dir=forward.multiplyScalar(joyY).add(right.multiplyScalar(joyX));if(dir.length()>1)dir.normalize();
+ if(driving){wagon.position.addScaledVector(dir,spd*dt*1.25);wagon.rotation.y=Math.atan2(-dir.x,-dir.z);horse.g.position.set(wagon.position.x,wagon.position.y,wagon.position.z-2.7);horse.g.rotation.y=wagon.rotation.y}
+ else if(riding){horse.g.position.addScaledVector(dir,spd*dt*1.35);if(moving)horse.g.rotation.y=Math.atan2(-dir.x,-dir.z);horse.legs.forEach((l,i)=>l.rotation.x=moving?Math.sin(t*.012+i)*.55:0)}
+ else {player.root.position.addScaledVector(dir,spd*dt);if(moving)player.root.rotation.y=Math.atan2(dir.x,dir.z);player.root.position.x=THREE.MathUtils.clamp(player.root.position.x,-85,85);player.root.position.z=THREE.MathUtils.clamp(player.root.position.z,-100,100);
+ player.root.position.y=jumpY;jumpV-=.48*dt;jumpY+=jumpV;if(jumpY<0){jumpY=0;jumpV=0}
+ let swing=moving?Math.sin(t*.012*(sprint?1.5:1))*.62:0;player.legs[0].rotation.x=swing;player.legs[1].rotation.x=-swing;player.arms[0].rotation.x=-swing*.55;player.arms[1].rotation.x=swing*.55;
+ }
+ updateNPC(dt,t);updateWildlife(dt,t);
+ if(questStage===4&&!riding&&!driving&&Math.hypot(player.root.position.x+14,player.root.position.z+48)<8){questStage=5;cash+=40;score+=10;say('ภารกิจสำเร็จ! ได้รับ $40 และชื่อเสียง +10');updateHUD()}
+ if(health<=0){health=100;cash=Math.max(0,cash-20);player.root.position.set(0,0,4);say('คุณหมดสติและฟื้นที่เมือง เสียค่ารักษา $20');updateHUD()}
+ let target=driving?wagon.position:(riding?horse.g.position:player.root.position);
+ let distance=driving?9:(riding?8:7.5),height=driving?4.2:4.0;
+ let desired=new THREE.Vector3(target.x+Math.sin(yaw)*distance, target.y+height+pitch*3,target.z+Math.cos(yaw)*distance);
+ camera.position.lerp(desired,1-Math.pow(.001,dt));camera.lookAt(target.x,target.y+(riding?1.8:1.35),target.z);
+ // subtle drifting dust
+ let arr=dustGeo.attributes.position;for(let i=0;i<dustCount;i++){let j=i*3;arr.array[j+1]+=dt*.08;if(arr.array[j+1]>2)arr.array[j+1]=0}arr.needsUpdate=true;
+ renderer.render(scene,camera);
+}
+$('start').addEventListener('click',()=>{$('startscreen').style.display='none';started=true;last=performance.now();updateHUD();requestAnimationFrame(animate);say('ยินดีต้อนรับสู่เมืองชายแดน! สำรวจ รับภารกิจ และเอาชีวิตรอด')});
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6))}
+addEventListener('resize',resize);addEventListener('pagehide',()=>{try{saveGame()}catch(e){}});
+$('loading').style.display='none';
+})();
+</script>
+</div>
+</body>
+</html>
